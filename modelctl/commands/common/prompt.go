@@ -1,7 +1,6 @@
 package common
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -10,10 +9,26 @@ import (
 	"time"
 )
 
+// readLine reads one byte at a time so input past the line stays unread for other readers of stdin.
+func readLine(r io.Reader) (string, error) {
+	var line strings.Builder
+	b := make([]byte, 1)
+	for {
+		n, err := r.Read(b)
+		if n > 0 {
+			line.WriteByte(b[0])
+			if b[0] == '\n' {
+				return line.String(), nil
+			}
+		}
+		if err != nil {
+			return line.String(), err
+		}
+	}
+}
+
 // PromptYN prompts the user and returns true for 'y', false for 'n'.
 func PromptYN(prompt string, defaultResponse bool) (bool, error) {
-	reader := bufio.NewReader(os.Stdin)
-
 	for {
 		if defaultResponse {
 			fmt.Printf("%s [Y/n] ", prompt)
@@ -21,7 +36,7 @@ func PromptYN(prompt string, defaultResponse bool) (bool, error) {
 			fmt.Printf("%s [y/N] ", prompt)
 		}
 
-		input, err := reader.ReadString('\n')
+		input, err := readLine(os.Stdin)
 		inputEnded := errors.Is(err, io.EOF)
 		if err != nil && !inputEnded {
 			fmt.Println()
@@ -51,11 +66,9 @@ func PromptYN(prompt string, defaultResponse bool) (bool, error) {
 
 // PromptlnEnter prompts the user for Enter in a new line
 func PromptlnEnter(action string) bool {
-	reader := bufio.NewReader(os.Stdin)
-
 	fmt.Printf("Press [Enter] to %s, or [Ctrl+C] to abort. ", action)
 
-	_, err := reader.ReadString('\n')
+	_, err := readLine(os.Stdin)
 	if err != nil {
 		fmt.Printf("\nError reading input: %v\n", err)
 		return false
